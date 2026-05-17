@@ -97,3 +97,4 @@ npm test
 - Fishnet protocol: https://github.com/lichess-org/fishnet/blob/main/doc/protocol.md
 - Fishnet client: https://github.com/lichess-org/fishnet
 - lila-fishnet: https://github.com/lichess-org/lila-fishnet
+- Chessground board UI: https://github.com/lichess-org/chessground
