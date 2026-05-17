@@ -6,6 +6,10 @@ Local chess review stack with:
 - a Lichess-style board and move list with focused review markers
 - persisted local job/review state
 
+## Disclaimer
+
+This project is mainly coded with the help of Codex.
+
 ## Requirements
 
 - Windows PowerShell for `start-fishnet-stack.ps1`
