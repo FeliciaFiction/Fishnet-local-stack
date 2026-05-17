@@ -1,0 +1,27 @@
+node_modules/
+fishnet.exe
+fishnet.ini
+apps/api/data/*.json
+npm-debug.log*
+
+# Local secrets/config
+.env
+.env.*
+*.local
+
+# Runtime and diagnostic output
+*.log
+*.pid
+*.tmp
+tmp/
+temp/
+
+# Local databases and exported archives
+*.db
+*.sqlite
+*.sqlite3
+*.zip
+*.7z
+*.tar
+*.tar.gz
+*.tgz

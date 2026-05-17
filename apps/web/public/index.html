@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Fishnet Private Stack</title>
+  <link rel="stylesheet" href="/vendor/chessground/chessground.base.css" />
+  <link rel="stylesheet" href="/vendor/chessground/chessground.brown.css" />
+  <link rel="stylesheet" href="/vendor/chessground/chessground.cburnett.css" />
+  <link rel="stylesheet" href="/vendor/pgn-viewer/dist/lichess-pgn-viewer.css" />
+  <style>
+    :root {
+      --bg: #262421;
+      --bg2: #2f2c28;
+      --panel: #312e2b;
+      --panel2: #3a3531;
+      --border: #4a443f;
+      --ink: #d8d6d2;
+      --muted: #9f9a93;
+      --accent: #769656;
+      --accent2: #8bbf5a;
+      --danger: #b85c5c;
+    }
+    html, body { max-width: 100%; overflow-x: hidden; }
+    body {
+      margin: 0;
+      font-family: "Noto Sans", "Segoe UI", Arial, sans-serif;
+      background: linear-gradient(180deg, var(--bg2), var(--bg));
+      color: var(--ink);
+    }
+    .wrap { width: min(98vw, 1800px); max-width: 1800px; margin: 22px auto; padding: 0 16px; box-sizing: border-box; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 14px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.03);
+      box-sizing: border-box;
+    }
+    h2, h3 { color: #f1f0ee; margin-top: 0; }
+    textarea {
+      width: 100%;
+      box-sizing: border-box;
+      min-height: 120px;
+      background: #272522;
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px;
+    }
+    button {
+      background: var(--accent);
+      color: #111;
+      border: 1px solid #5f7c45;
+      border-radius: 6px;
+      padding: 9px 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:hover { background: var(--accent2); }
+    button.secondary {
+      background: #3a3531;
+      color: var(--ink);
+      border-color: var(--border);
+    }
+    button.secondary:hover { background: #45403a; }
+    button:disabled {
+      cursor: not-allowed;
+      opacity: .65;
+    }
+    button.danger {
+      background: #7d302c;
+      color: #fff;
+      border-color: #9a4039;
+    }
+    button.danger:hover { background: #9b3d36; }
+    input {
+      background: #272522;
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px;
+    }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    th, td {
+      border-bottom: 1px solid #47423c;
+      padding: 7px;
+      text-align: left;
+      font-size: 13px;
+      vertical-align: top;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    th { color: #e5e2dd; background: var(--panel2); }
+    .muted { color: var(--muted); }
+    a { color: #9ec6ff; }
+    select {
+      background: #272522;
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px;
+    }
+    #pgnViewer {
+      width: 100%;
+      max-width: 100%;
+      margin-top: 8px;
+      margin-bottom: 12px;
+      min-height: 680px;
+    }
+    .reviewBoardLayout {
+      display: grid;
+      grid-template-columns: minmax(420px, min(70vw, 760px)) minmax(320px, 1fr);
+      gap: 18px;
+      align-items: start;
+      margin-top: 8px;
+      margin-bottom: 12px;
+    }
+    #reviewBoardHost {
+      min-width: 0;
+      width: 100%;
+    }
+    #reviewBoardHost .lpv--moves-false {
+      max-width: min(70vw, 760px);
+    }
+    #reviewBoardHost .lpv__side {
+      display: none !important;
+    }
+    #reviewBoardHost .lpv {
+      max-width: min(70vw, 760px);
+    }
+    #reviewBoardHost .lpv,
+    #reviewBoardHost .lpv__board,
+    #reviewBoardHost .cg-wrap {
+      width: 100%;
+      max-width: 100%;
+    }
+    #reviewMovesPane {
+      max-height: min(760px, 75vh);
+      overflow-y: auto;
+      border-radius: 8px;
+      background: #2b2926;
+      padding: 12px;
+    }
+    #reviewMovesPane:empty {
+      display: none;
+    }
+    .boardFallback {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      white-space: pre-wrap;
+    }
+    #analysisRows td:nth-child(1) { width: 48px; }
+    #analysisRows td:nth-child(2) { width: 64px; }
+    #analysisRows td:nth-child(3) { width: 90px; }
+    #mistakeList {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 8px;
+      list-style: none;
+      padding: 0;
+    }
+    .mistakeButton {
+      width: 100%;
+      text-align: left;
+      color: var(--ink);
+      background: #2b2926;
+      border-color: var(--border);
+    }
+    .mistakeButton:hover,
+    .mistakeButton.active {
+      background: #3b3733;
+      color: #fff;
+    }
+    .mistakePanel {
+      display: grid;
+      gap: 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 12px;
+      background: #2b2926;
+    }
+    #mistakesSection.hidden {
+      display: none;
+    }
+    #analysisSection.hidden {
+      display: none;
+    }
+    .mistakePanel.hidden { display: none; }
+    .alternativeForm {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .tryBoardWrap {
+      display: grid;
+      grid-template-columns: minmax(220px, 320px) 1fr;
+      gap: 12px;
+      align-items: start;
+    }
+    #alternativeBoard {
+      width: min(320px, 82vw);
+      aspect-ratio: 1;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #f0d9b5;
+    }
+    .tryBoardHelp {
+      display: grid;
+      gap: 8px;
+    }
+    .alternativeResult {
+      display: grid;
+      gap: 6px;
+    }
+    .reviewOverview {
+      display: grid;
+      gap: 12px;
+      margin: 12px 0;
+      max-width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      background: #2b2926;
+    }
+    .reviewOverview.hidden { display: none; }
+    .reviewControls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      color: var(--ink);
+      font-weight: 700;
+    }
+    .reviewControls input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+    }
+    .accuracyGrid {
+      display: grid;
+      grid-template-columns: 120px 1fr 1fr;
+      gap: 8px;
+      align-items: center;
+    }
+    .accuracyValue {
+      display: inline-flex;
+      min-width: 72px;
+      justify-content: center;
+      border-radius: 6px;
+      padding: 7px 10px;
+      background: #f4f0ea;
+      color: #25211d;
+      font-size: 22px;
+      font-weight: 800;
+    }
+    .evalGraph {
+      width: 100%;
+      max-width: 100%;
+      height: 74px;
+      border-radius: 6px;
+      overflow: hidden;
+      background: #3a3631;
+    }
+    .categoryRows {
+      display: grid;
+      grid-template-columns: 120px 1fr 1fr;
+      gap: 7px 8px;
+      align-items: center;
+    }
+    .categoryIcon {
+      display: inline-flex;
+      width: 28px;
+      height: 28px;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      margin-right: 8px;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 800;
+    }
+    .moveBadge {
+      display: inline-flex;
+      min-width: 24px;
+      height: 24px;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      color: #fff;
+      font-size: 14px;
+      line-height: 1;
+    }
+    .moveQualityBadge {
+      margin-right: 6px;
+      vertical-align: middle;
+      transform: translateY(-1px);
+    }
+    .reviewMovesTable {
+      display: grid;
+      grid-template-columns: 42px minmax(90px, 1fr) minmax(90px, 1fr);
+      gap: 5px 8px;
+      align-items: center;
+    }
+    .reviewMovesTable .moveNo {
+      color: #8c8780;
+      font-weight: 700;
+      text-align: right;
+      padding-right: 6px;
+    }
+    .sideMoveButton {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+      min-height: 32px;
+      border: 0;
+      border-radius: 5px;
+      padding: 5px 8px;
+      background: transparent;
+      color: #beb8af;
+      font-size: 16px;
+      font-weight: 800;
+      text-align: left;
+    }
+    .sideMoveButton:hover,
+    .sideMoveButton.active {
+      background: #4d7f24;
+      color: #fff;
+    }
+    .sideMoveButton.unmarked {
+      color: #9f9a93;
+      font-weight: 700;
+    }
+    .sideMoveButton.unmarked:hover,
+    .sideMoveButton.unmarked.active {
+      color: #fff;
+    }
+    .sideMoveButton .moveText.bad {
+      color: #ff9a67;
+    }
+    .sideMoveButton .moveText.blunder {
+      color: #ff6961;
+    }
+    .sideMoveButton .moveText.best {
+      color: #f1d84b;
+    }
+    .sideMoveButton .moveText.excellent {
+      color: #9dd36f;
+    }
+    .sideMoveButton .moveText.good {
+      color: #b9d99c;
+    }
+    @media (max-width: 760px) {
+      .wrap {
+        width: 100%;
+        margin: 10px 0;
+        padding: 0 8px;
+      }
+      .card {
+        padding: 10px;
+        border-radius: 8px;
+      }
+      .reviewBoardLayout {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+      }
+      #pgnViewer {
+        min-height: 0;
+      }
+      #reviewBoardHost .lpv {
+        max-width: 100%;
+      }
+      #reviewMovesPane {
+        max-height: 44vh;
+        padding: 8px;
+      }
+      .reviewMovesTable {
+        grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1fr);
+        gap: 4px;
+      }
+      .sideMoveButton {
+        min-height: 30px;
+        padding: 4px 5px;
+        font-size: 14px;
+        gap: 4px;
+      }
+      .moveBadge {
+        min-width: 21px;
+        height: 21px;
+        font-size: 12px;
+      }
+      .tryBoardWrap { grid-template-columns: 1fr; }
+      .accuracyGrid,
+      .categoryRows { grid-template-columns: minmax(84px, 1fr) 64px 64px; }
+      .accuracyValue {
+        min-width: 0;
+        font-size: 18px;
+      }
+      table {
+        display: block;
+        overflow-x: auto;
+      }
+      th, td {
+        min-width: 88px;
+      }
+    }
+
+    @media (max-width: 460px) {
+      .wrap { padding: 0 6px; }
+      .card { padding: 8px; }
+      h2 { font-size: 1.2rem; }
+      h3 { font-size: 1rem; }
+      .categoryRows {
+        grid-template-columns: minmax(92px, 1fr) 48px 48px;
+        font-size: 14px;
+      }
+      .accuracyGrid {
+        grid-template-columns: minmax(92px, 1fr) 1fr 1fr;
+      }
+      .categoryIcon {
+        width: 24px;
+        height: 24px;
+        margin-right: 5px;
+        font-size: 13px;
+      }
+      #reviewMovesPane {
+        max-height: 38vh;
+      }
+      .reviewMovesTable {
+        grid-template-columns: 30px minmax(0, 1fr) minmax(0, 1fr);
+      }
+      .reviewMovesTable .moveNo {
+        padding-right: 2px;
+      }
+    }
+
+    /* Lichess-like PGN viewer theme via official CSS vars */
+    #pgnViewer .lpv {
+      --c-lpv-bg: #262421;
+      --c-lpv-bg-controls: #262421;
+      --c-lpv-bg-movelist: #2b2926;
+      --c-lpv-bg-player: #2f2c28;
+      --c-lpv-bg-variation: #262421;
+      --c-lpv-side-border: #3f3a35;
+      --c-lpv-current-move: #3b82c4;
+      --c-lpv-move-hover: #3a3632;
+      --c-lpv-border: #3f3a35;
+      --c-lpv-font: #cfcac2;
+      --c-lpv-font-bg: #5a5650;
+      --c-lpv-font-shy: #8f8a82;
+      --c-lpv-accent: #3b82c4;
+      --c-lpv-fbt-hover: #3a3632;
+      --board-color: #b58863;
+      border: 1px solid #3f3a35;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    #pgnViewer .lpv__moves {
+      font-size: 1.08rem;
+      line-height: 1.45;
+    }
+    #pgnViewer .lpv .tview2 move,
+    #pgnViewer .lpv .move {
+      color: #cfcac2;
+      font-weight: 600;
+    }
+    #pgnViewer .lpv .move.current,
+    #pgnViewer .lpv .tview2 move.current {
+      background: #3b82c4;
+      color: #ffffff;
+      border-radius: 4px;
+    }
+    #pgnViewer .lpv .move:hover,
+    #pgnViewer .lpv .tview2 move:hover {
+      background: #3a3632;
+      color: #ffffff;
+      border-radius: 4px;
+    }
+    #pgnViewer .lpv .lpv__controls button,
+    #pgnViewer .lpv .lpv__fbt {
+      color: #d4d1cc;
+      border-color: #4a443f;
+    }
+    #pgnViewer .lpv__board {
+      background: #1f1d1b;
+    }
+    #pgnViewer .lpv__moves {
+      background: #2b2926;
+      color: #cfcac2;
+    }
+    #pgnViewer .lpv .move {
+      color: #cfcac2;
+    }
+    #pgnViewer .lpv .move:hover {
+      background: #3a3632;
+      color: #ffffff;
+    }
+    #pgnViewer .lpv .move.current {
+      background: #3b82c4;
+      color: #ffffff;
+    }
+    #pgnViewer .lpv .move.ancestor {
+      color: #e2dfda;
+    }
+    #pgnViewer .lpv .lpv__controls {
+      background: #262421;
+      border-top: 1px solid #3f3a35;
+    }
+    #pgnViewer .lpv .lpv__controls button {
+      background: #2f2c28;
+      color: #d4d1cc;
+      border: 1px solid #4a443f;
+    }
+    #pgnViewer .lpv .lpv__controls button:hover {
+      background: #3b3733;
+    }
+
+    #pgnViewer cg-board,
+    cg-board {
+      background-image: repeating-conic-gradient(#b58863 0% 25%, #f0d9b5 0% 50%) !important;
+      background-size: 25% 25% !important;
+      background-position: 0 0 !important;
+      background-repeat: repeat !important;
+      background-color: #f0d9b5 !important;
+      filter: none !important;
+    }
+    #pgnViewer .lpv .tview2 {
+      color: #d6d1c9 !important;
+      font-weight: 600;
+    }
+    #pgnViewer .lpv .tview2 .line,
+    #pgnViewer .lpv .tview2 move,
+    #pgnViewer .lpv .tview2 index {
+      color: #d6d1c9 !important;
+      opacity: 1 !important;
+    }
+    #pgnViewer .cg-wrap coords {
+      color: #c7b9a6;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h2>Game reviews</h2>
+      <p class="muted">Click a review to inspect returned analysis payload.</p>
+      <p>
+        <label for="statusFilter">Status:</label>
+        <select id="statusFilter">
+          <option value="">all</option>
+          <option value="queued">queued</option>
+          <option value="acquired">acquired</option>
+          <option value="completed">completed</option>
+          <option value="aborted">aborted</option>
+        </select>
+        <button id="prevPage" type="button">Prev</button>
+        <span id="pageInfo" class="muted">page 1</span>
+        <button id="nextPage" type="button">Next</button>
+      </p>
+      <table>
+        <thead><tr><th>Players</th><th>Date played</th><th>Status</th><th>Progress</th><th>Actions</th></tr></thead>
+        <tbody id="jobs"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>Result</h2>
+      <div id="resultMeta" class="muted">No job selected.</div>
+      <label class="reviewControls" for="focusTopSwings">
+        <input id="focusTopSwings" type="checkbox" checked />
+        Focus top 3 score swings per side
+      </label>
+      <label class="reviewControls" for="showMistakes">
+        <input id="showMistakes" type="checkbox" />
+        Show mistakes
+      </label>
+      <label class="reviewControls" for="showAnalysisRows">
+        <input id="showAnalysisRows" type="checkbox" />
+        Show analysis rows
+      </label>
+      <div class="reviewBoardLayout">
+        <div id="reviewBoardHost">
+          <div id="pgnViewer"></div>
+        </div>
+        <div id="reviewMovesPane"></div>
+      </div>
+      <div id="reviewOverview" class="reviewOverview hidden"></div>
+      <div id="mistakesSection" class="hidden">
+        <h3>Mistakes</h3>
+        <ul id="mistakeList"></ul>
+        <div id="mistakeDetail" class="mistakePanel hidden">
+          <div id="mistakeSummary"></div>
+          <div class="tryBoardWrap">
+            <div id="alternativeBoard"></div>
+            <div class="tryBoardHelp">
+              <div class="muted">Move a piece on this board from the position before the mistake, or type SAN/UCI below.</div>
+              <div class="alternativeForm">
+                <label for="alternativeMove">Alternative move:</label>
+                <input id="alternativeMove" placeholder="SAN or UCI, e.g. Nf3" autocomplete="off" />
+                <button id="resetAlternativeBoard" class="secondary" type="button">Reset</button>
+                <button id="checkAlternative" type="button">Check Alternative</button>
+              </div>
+            </div>
+          </div>
+          <div id="alternativeStatus" class="muted"></div>
+          <div id="alternativeResults" class="alternativeResult"></div>
+        </div>
+      </div>
+      <div id="analysisSection" class="hidden">
+        <table>
+          <thead><tr><th>Ply</th><th>Depth</th><th>Score</th><th>PV</th></tr></thead>
+          <tbody id="analysisRows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Submit PGN</h2>
+      <p class="muted">Paste PGN and queue analysis work for fishnet workers.</p>
+      <textarea id="pgn" placeholder="[Event \"Test\"]\n\n1. e4 e5 2. Nf3 Nc6"></textarea>
+      <p><button id="submit">Queue Analysis</button></p>
+      <div id="submitResult" class="muted"></div>
+    </div>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
