@@ -58,7 +58,7 @@ Then open:
 http://localhost:9665/
 ```
 
-The startup script expects `fishnet.exe` in the repo root and starts it with:
+The startup script expects `fishnet.exe` in the repo root (download the latest release from: https://github.com/lichess-org/fishnet, and rename the executable to fishnet.exe), and starts it with:
 
 ```text
 --endpoint http://localhost:9665/fishnet --no-conf run
