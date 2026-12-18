@@ -13,8 +13,11 @@ This project is mainly coded with the help of Codex.
 ## Requirements
 
 - Windows PowerShell for `start-fishnet-stack.ps1`
+- macOS/Linux bash for `start-fishnet-stack.sh`
 - Node.js 20 or newer, with npm
 - A fishnet worker binary named `fishnet.exe` in the repository root
+
+On macOS/Linux the launcher is `start-fishnet-stack.sh` and the worker binary is named `fishnet` (no `.exe`), also placed in the repository root.
 
 `fishnet.exe` is intentionally not included in this repo because it is a large platform-specific binary. Download/build the fishnet client separately from the upstream project, then place the executable next to `package.json`:
 
@@ -70,6 +73,13 @@ You can override the port or fishnet arguments:
 .\start-fishnet-stack.ps1 -Port 9666 -FishnetArgs "--no-conf run"
 ```
 
+On macOS/Linux, use the bash launcher instead. It expects the worker binary to be named `fishnet` (no `.exe`) in the repo root:
+
+```bash
+./start-fishnet-stack.sh 9666
+FISHNET_ARGS="--no-conf run" ./start-fishnet-stack.sh
+```
+
 ## Data
 
 Runtime review state is stored in `apps/api/data/state.json`. That file is ignored by Git because it contains local analyzed games and can grow over time.
@@ -94,7 +104,8 @@ npm test
 - `apps/web/public`: static web UI and vendored browser assets
 - `docs`: planning notes
 - `fishnet.example.ini`: safe example fishnet config
-- `start-fishnet-stack.ps1`: local convenience launcher
+- `start-fishnet-stack.ps1`: local convenience launcher (Windows PowerShell)
+- `start-fishnet-stack.sh`: local convenience launcher (macOS/Linux bash)
 
 ## References
 
