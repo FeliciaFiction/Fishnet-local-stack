@@ -6,7 +6,7 @@ PORT="${1:-9665}"
 FISHNET_ARGS="${FISHNET_ARGS:---no-conf run}"
 
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-FISHNET_BIN="$HOME/git/Fishnet-local-stack/fishnet"
+FISHNET_BIN="$PROJECT_ROOT/fishnet"
 
 if [[ ! -x "$FISHNET_BIN" ]]; then
   echo "fishnet executable was not found or is not executable at $FISHNET_BIN" >&2
